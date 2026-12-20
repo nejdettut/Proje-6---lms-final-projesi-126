@@ -44,7 +44,7 @@ def sync_streamlit_secrets() -> None:
     for key in _SECRET_KEYS:
         if key in secrets:
             val = str(secrets[key]).strip().strip('"').strip("'")
-            if val:
+            if val and os.environ.get(key) != val:
                 os.environ[key] = val
                 updated = True
 

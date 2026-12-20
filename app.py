@@ -16,7 +16,10 @@ from frontend.components.sidebar import (
     render_sidebar_profile,
 )
 from frontend.services.api_client import APIError
-from frontend.services.cloud_bootstrap import ensure_backend_running
+from frontend.services.cloud_bootstrap import (
+    ensure_backend_running,
+    sync_streamlit_secrets,
+)
 from frontend.styles.theme import apply_custom_theme
 
 st.set_page_config(
@@ -26,6 +29,7 @@ st.set_page_config(
     initial_sidebar_state="expanded",
 )
 
+sync_streamlit_secrets()
 ensure_backend_running()
 apply_custom_theme()
 
