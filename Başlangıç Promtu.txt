@@ -1,0 +1,1 @@
+Proje kök dizinindeki LMS_AI_MASTER_PLAN.md dosyasını tamamen oku. Mevcut LMS dosyalarını incele. Proje yapısını ve çalışan özellikleri koruyarak dokümandaki mimariye uygun geliştirme yap. Önce mevcut durum analizi ve Phase 1 planını oluştur. Bütün projeyi tek seferde yazmaya çalışma. Her aşamada test yap ve sonuçları raporla.
