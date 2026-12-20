@@ -27,6 +27,7 @@ _SECRET_KEYS = (
     "AI_PROVIDER",
     "AI_MODEL",
     "GROQ_MODEL",
+    "AI_TIMEOUT_SECONDS",
     "BACKEND_URL",
     "CORS_ORIGINS",
 )

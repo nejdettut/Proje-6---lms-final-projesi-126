@@ -37,8 +37,8 @@ class Settings(BaseSettings):
     )
 
     ai_provider: str = Field(default="gemini", alias="AI_PROVIDER")
-    ai_model: str = Field(default="gemini-2.5-flash", alias="AI_MODEL")
-    groq_model: str = Field(default="llama-3.3-70b-versatile", alias="GROQ_MODEL")
+    ai_model: str = Field(default="gemini-4-hydrogen", alias="AI_MODEL")
+    groq_model: str = Field(default="openai/gpt-oss-120b", alias="GROQ_MODEL")
     ai_timeout_seconds: int = Field(default=30, alias="AI_TIMEOUT_SECONDS")
 
     backend_url: str = Field(default="http://localhost:8000", alias="BACKEND_URL")
