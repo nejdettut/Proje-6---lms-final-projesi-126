@@ -40,9 +40,21 @@ def sync_streamlit_secrets() -> None:
     except Exception:
         return
 
+    updated = False
     for key in _SECRET_KEYS:
-        if key in secrets and str(secrets[key]).strip():
-            os.environ[key] = str(secrets[key]).strip()
+        if key in secrets:
+            val = str(secrets[key]).strip().strip('"').strip("'")
+            if val:
+                os.environ[key] = val
+                updated = True
+
+    if updated:
+        try:
+            from backend.core.config import get_settings
+
+            get_settings.cache_clear()
+        except Exception:
+            pass
 
 
 def _is_local_backend(url: str) -> bool:
