@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import os
+import secrets
 import sys
 from pathlib import Path
 
@@ -47,7 +48,11 @@ def seed() -> None:
             db.flush()
             return user
 
-        admin_password = os.getenv("SEED_ADMIN_PASSWORD") or "Admin123!"
+        # Vercel (herkese açık) ortamda, SEED_ADMIN_PASSWORD verilmemişse admin
+        # şifresi rastgele üretilir ve hiçbir yerde gösterilmez.
+        admin_password = os.getenv("SEED_ADMIN_PASSWORD") or (
+            secrets.token_urlsafe(24) if os.getenv("VERCEL") else "Admin123!"
+        )
         admin = get_or_create_user("Sistem Yöneticisi", "admin@lms.com", admin_password, "admin")
         instructor = get_or_create_user(
             "Dr. Ayşe Yılmaz", "instructor@lms.com", "Instructor123!", "instructor"

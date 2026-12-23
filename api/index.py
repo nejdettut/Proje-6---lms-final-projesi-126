@@ -73,6 +73,6 @@ def demo_accounts() -> list[dict[str, str]]:
         {"role": "Eğitmen", "email": "instructor@lms.com", "password": "Instructor123!"},
         {"role": "Öğrenci", "email": "student@lms.com", "password": "Student123!"},
     ]
-    if not os.getenv("SEED_ADMIN_PASSWORD"):
+    if not os.getenv("SEED_ADMIN_PASSWORD") and not os.getenv("VERCEL"):
         accounts.insert(0, {"role": "Yönetici", "email": "admin@lms.com", "password": "Admin123!"})
     return accounts
