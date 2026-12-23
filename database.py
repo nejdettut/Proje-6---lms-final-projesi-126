@@ -6,10 +6,12 @@ Designed for SQLite by default with clean portability to PostgreSQL.
 
 from __future__ import annotations
 
+import os
 from collections.abc import Generator
 
 from sqlalchemy import create_engine, event, text
 from sqlalchemy.orm import DeclarativeBase, Session, sessionmaker
+from sqlalchemy.pool import NullPool
 
 from backend.core.config import get_settings
 
@@ -23,11 +25,19 @@ DATABASE_URL = settings.resolved_database_url
 
 _connect_args = {"check_same_thread": False} if DATABASE_URL.startswith("sqlite") else {}
 
+_engine_kwargs: dict = {}
+if DATABASE_URL.startswith("postgresql+psycopg"):
+    # Server-side prepared statements break behind transaction poolers (Neon)
+    _connect_args = {"prepare_threshold": None}
+    if os.getenv("VERCEL"):
+        _engine_kwargs["poolclass"] = NullPool
+
 engine = create_engine(
     DATABASE_URL,
     connect_args=_connect_args,
     pool_pre_ping=True,
     future=True,
+    **_engine_kwargs,
 )
 
 

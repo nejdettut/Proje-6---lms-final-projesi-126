@@ -11,9 +11,12 @@ from typing import Any
 
 import jwt
 from pwdlib import PasswordHash
+from sqlalchemy import delete
+from sqlalchemy.orm import Session
 
 from backend.core.config import get_settings
 from backend.core.exceptions import AuthenticationError, RateLimitError
+from models import RevokedToken
 
 password_hasher = PasswordHash.recommended()
 
@@ -65,7 +68,7 @@ def create_access_token(
     )
 
 
-def decode_access_token(token: str) -> dict[str, Any]:
+def decode_access_token(token: str, db: Session | None = None) -> dict[str, Any]:
     """Decode and validate a JWT access token, checking revocation."""
     settings = get_settings()
     try:
@@ -80,13 +83,13 @@ def decode_access_token(token: str) -> dict[str, Any]:
         raise AuthenticationError("Invalid authentication token.") from exc
 
     jti = payload.get("jti")
-    if jti and is_token_revoked(str(jti)):
+    if jti and is_token_revoked(str(jti), db):
         raise AuthenticationError("Token has been revoked. Please log in again.")
 
     return payload
 
 
-def revoke_token(payload: dict[str, Any]) -> None:
+def revoke_token(payload: dict[str, Any], db: Session | None = None) -> None:
     """Record a token's JTI as revoked until its expiration time."""
     jti = payload.get("jti")
     exp = float(payload.get("exp", time.time() + 3600))
@@ -99,14 +102,21 @@ def revoke_token(payload: dict[str, Any]) -> None:
         for key in expired:
             del _revoked_jtis[key]
         _revoked_jtis[str(jti)] = exp
+    if db is not None:
+        db.execute(delete(RevokedToken).where(RevokedToken.expires_at <= now))
+        db.merge(RevokedToken(jti=str(jti), expires_at=exp))
+        db.commit()
 
 
-def is_token_revoked(jti: str) -> bool:
+def is_token_revoked(jti: str, db: Session | None = None) -> bool:
     """Check whether a token JTI has been revoked."""
     with _revoked_lock:
         exp = _revoked_jtis.get(jti)
         if exp is None:
-            return False
+            if db is None:
+                return False
+            record = db.get(RevokedToken, jti)
+            return record is not None and record.expires_at > time.time()
         if exp <= time.time():
             del _revoked_jtis[jti]
             return False

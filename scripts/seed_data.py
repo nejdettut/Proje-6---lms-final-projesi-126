@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import os
 import sys
 from pathlib import Path
 
@@ -46,7 +47,8 @@ def seed() -> None:
             db.flush()
             return user
 
-        admin = get_or_create_user("Sistem Yöneticisi", "admin@lms.com", "Admin123!", "admin")
+        admin_password = os.getenv("SEED_ADMIN_PASSWORD") or "Admin123!"
+        admin = get_or_create_user("Sistem Yöneticisi", "admin@lms.com", admin_password, "admin")
         instructor = get_or_create_user(
             "Dr. Ayşe Yılmaz", "instructor@lms.com", "Instructor123!", "instructor"
         )
@@ -220,7 +222,7 @@ def seed() -> None:
 
         db.commit()
         print("Demo seed data created successfully.")
-        print(f"  Admin:      {admin.email} / Admin123!")
+        print(f"  Admin:      {admin.email}")
         print(f"  Instructor: {instructor.email} / Instructor123!")
         print(f"  Student:    {student.email} / Student123!")
     finally:

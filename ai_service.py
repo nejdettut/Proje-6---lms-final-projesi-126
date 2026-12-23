@@ -102,7 +102,8 @@ class AIService:
                 status="error",
             )
             raise AIServiceError(
-                "No AI provider is configured. Please set GEMINI_API_KEY or GROQ_API_KEY in .env.",
+                "Yapay zeka servisi yapılandırılmamış. Lütfen GEMINI_API_KEY veya GROQ_API_KEY "
+                "ortam değişkenini tanımlayın.",
                 status_code=503,
                 error_code="AI_KEY_MISSING",
             )

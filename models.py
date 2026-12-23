@@ -278,3 +278,11 @@ class AIUsageLog(Base):
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utc_now, nullable=False)
 
     user: Mapped[User] = relationship("User", back_populates="ai_usage_logs")
+
+class RevokedToken(Base):
+    """Logged-out JWT ids, shared by every server instance."""
+
+    __tablename__ = "revoked_tokens"
+
+    jti: Mapped[str] = mapped_column(String(64), primary_key=True)
+    expires_at: Mapped[float] = mapped_column(Float, nullable=False, index=True)

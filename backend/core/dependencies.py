@@ -19,11 +19,14 @@ oauth2_scheme = OAuth2PasswordBearer(
 )
 
 
-def get_token_payload(token: str | None = Depends(oauth2_scheme)) -> dict:
+def get_token_payload(
+    token: str | None = Depends(oauth2_scheme),
+    db: Session = Depends(get_db),
+) -> dict:
     """Extract and validate the JWT payload from Authorization Bearer header."""
     if not token:
         raise AuthenticationError("Authentication credentials were not provided.")
-    return decode_access_token(token)
+    return decode_access_token(token, db)
 
 
 def get_current_user(
@@ -54,7 +57,7 @@ def get_optional_current_user(
     """Return authenticated User if valid Bearer token is present, else None."""
     if not token:
         return None
-    payload = decode_access_token(token)
+    payload = decode_access_token(token, db)
     sub = payload.get("sub")
     if not sub:
         return None

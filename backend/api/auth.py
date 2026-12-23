@@ -83,6 +83,9 @@ def get_me(current_user: User = Depends(get_current_user)) -> UserResponse:
     response_model=LogoutResponse,
     summary="Revoke the active JWT token and end session",
 )
-def logout(token_payload: dict = Depends(get_token_payload)) -> LogoutResponse:
-    revoke_token(token_payload)
+def logout(
+    token_payload: dict = Depends(get_token_payload),
+    db: Session = Depends(get_db),
+) -> LogoutResponse:
+    revoke_token(token_payload, db)
     return LogoutResponse(message="Successfully logged out.")

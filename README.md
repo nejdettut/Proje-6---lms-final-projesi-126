@@ -337,3 +337,23 @@ For complete deployment steps, environment separation, PostgreSQL migration note
 - RAG-based (Retrieval-Augmented Generation) course assistant and PDF content indexing
 - Personalized course recommendations and advanced learning analytics
 - Multi-language UI localization and multi-tenant organization management
+
+---
+
+## Vercel'e dağıtım
+
+Aynı proje Vercel'de tek proje olarak çalışır. Streamlit arayüzü değişmeden durur; Vercel'de `public/` altındaki statik arayüz ve `api/index.py` FastAPI fonksiyonu kullanılır. Vercel bağımlılıkları `api/requirements.txt` dosyasından, Python sürümü (3.12) `api/.python-version` dosyasından okunur; kökteki `requirements.txt` Streamlit ve yerel geliştirme içindir.
+
+1. Vercel'de **Add New > Project** ile bu depoyu içe aktarın (Root Directory: `vercel.json` dosyasının bulunduğu klasör, Framework Preset: Other).
+2. **Storage** sekmesinden **Neon Postgres** oluşturup projeye bağlayın (`DATABASE_URL` / `POSTGRES_URL` otomatik eklenir).
+3. **Settings > Environment Variables** bölümüne `GEMINI_API_KEY` ve/veya `GROQ_API_KEY` ile en az 32 karakterlik `JWT_SECRET_KEY` girin.
+4. **Redeploy** edin. İlk istekte tablolar ve (veritabanı boşsa) demo verisi oluşturulur.
+
+Kontrol: `https://<proje>.vercel.app/api/v1/health`
+
+Notlar:
+
+- Demo hesapların parolaları herkese açıktır. Gerçek kullanımda ilk dağıtımdan **önce** `SEED_ADMIN_PASSWORD` girin veya `SEED_DEMO_DATA=false` yapın.
+- Postgres bağlanmazsa geçici `/tmp` SQLite kullanılır; veriler kalıcı olmaz.
+- Oturum iptali (çıkış) veritabanında tutulur. İstek sınırlama (rate limit) her fonksiyon örneğinde ayrı sayılır.
+- Yerelde arayüzü denemek için Vercel CLI ile `vercel dev` kullanın.

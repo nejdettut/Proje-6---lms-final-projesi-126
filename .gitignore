@@ -40,6 +40,9 @@ env/
 *.db-wal
 *.db-shm
 
+# Vercel
+.vercel
+
 # Testing & Coverage
 .pytest_cache/
 .coverage

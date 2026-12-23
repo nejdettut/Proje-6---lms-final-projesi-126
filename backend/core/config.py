@@ -2,6 +2,9 @@
 
 from __future__ import annotations
 
+import hashlib
+import os
+import secrets
 from functools import lru_cache
 from pathlib import Path
 from typing import List
@@ -23,6 +26,9 @@ class Settings(BaseSettings):
         default=f"sqlite:///{(PROJECT_ROOT / 'lms.db').as_posix()}",
         alias="DATABASE_URL",
     )
+
+    # Set by the Vercel / Neon integration; used when DATABASE_URL is not set
+    postgres_url: str = Field(default="", alias="POSTGRES_URL")
 
     gemini_api_key: str = Field(default="", alias="GEMINI_API_KEY")
     groq_api_key: str = Field(default="", alias="GROQ_API_KEY")
@@ -75,7 +81,18 @@ class Settings(BaseSettings):
     @property
     def resolved_database_url(self) -> str:
         """Resolve relative SQLite paths cleanly against PROJECT_ROOT."""
-        url = self.database_url
+        url = self.database_url.strip()
+        explicit = "database_url" in self.model_fields_set and bool(url)
+        if not explicit and self.postgres_url.strip():
+            url = self.postgres_url.strip()
+        for prefix in ("postgres://", "postgresql://"):
+            if url.startswith(prefix):
+                return "postgresql+psycopg://" + url[len(prefix):]
+        if not url or (os.getenv("VERCEL") and url.startswith("sqlite")):
+            # Vercel's filesystem is read-only except /tmp (data is not persistent)
+            if os.getenv("VERCEL"):
+                return "sqlite:////tmp/lms.db"
+            return f"sqlite:///{(PROJECT_ROOT / 'lms.db').as_posix()}"
         if url.startswith("sqlite:///./"):
             rel = url.replace("sqlite:///./", "", 1)
             return f"sqlite:///{(PROJECT_ROOT / rel).as_posix()}"
@@ -85,4 +102,20 @@ class Settings(BaseSettings):
 @lru_cache
 def get_settings() -> Settings:
     """Return cached Settings instance."""
-    return Settings()
+    settings = Settings()
+    if os.getenv("VERCEL"):
+        _harden_jwt_secret(settings)
+    return settings
+
+
+def _harden_jwt_secret(settings: Settings) -> None:
+    """Never sign tokens on a public deployment with a key published in the repo."""
+    key = settings.jwt_secret_key.strip()
+    if key and not key.startswith(("dev-local-secret", "replace_with")):
+        return
+    db_url = settings.resolved_database_url
+    if db_url.startswith("postgresql"):
+        # Secret and identical across function instances
+        settings.jwt_secret_key = hashlib.sha256(f"jwt:{db_url}".encode()).hexdigest()
+    else:
+        settings.jwt_secret_key = secrets.token_hex(32)
