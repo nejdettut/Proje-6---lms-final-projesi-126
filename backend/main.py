@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import os
+
 from contextlib import asynccontextmanager
 from typing import Any
 
@@ -68,6 +70,20 @@ def create_app() -> FastAPI:
             "environment": settings.app_env,
         }
 
+    def _active_ai_provider() -> str:
+        """Report the provider that will actually serve AI requests."""
+        if settings.gemini_api_key and settings.ai_provider == "gemini":
+            return "gemini"
+        if settings.groq_api_key and settings.ai_provider == "groq":
+            return "groq"
+        if settings.gemini_api_key:
+            return "gemini"
+        if settings.groq_api_key:
+            return "groq"
+        if os.getenv("VERCEL") or os.getenv("AI_GATEWAY_API_KEY"):
+            return "vercel-ai-gateway"
+        return "none"
+
     api_v1 = APIRouter(prefix="/api/v1")
 
     @api_v1.get("/health", tags=["Health"], summary="API v1 health check")
@@ -77,8 +93,8 @@ def create_app() -> FastAPI:
             "status": "ok" if db_ok else "degraded",
             "database": "connected" if db_ok else "disconnected",
             "version": settings.app_version,
-            "environment": settings.app_env,
-            "ai_provider": settings.ai_provider,
+            "environment": os.getenv("VERCEL_ENV") or settings.app_env,
+            "ai_provider": _active_ai_provider(),
         }
 
     api_v1.include_router(auth.router)

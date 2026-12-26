@@ -19,6 +19,7 @@ from sqlalchemy import select, text  # noqa: E402
 from backend.main import app  # noqa: E402
 from database import SessionLocal, engine, init_db  # noqa: E402
 from models import User  # noqa: E402
+from ai.request_context import current_oidc_token  # noqa: E402
 
 _ready = False
 _lock = threading.Lock()
@@ -61,7 +62,12 @@ def bootstrap() -> None:
 async def _ensure_database(request: Request, call_next):
     if not _ready:
         await run_in_threadpool(bootstrap)
-    return await call_next(request)
+    # Vercel OIDC token'ını AI sağlayıcısına aktar (Vercel AI Gateway, anahtarsız).
+    reset = current_oidc_token.set(request.headers.get("x-vercel-oidc-token"))
+    try:
+        return await call_next(request)
+    finally:
+        current_oidc_token.reset(reset)
 
 
 @app.get("/api/v1/demo-accounts", tags=["Health"])

@@ -20,6 +20,7 @@ from ai.prompts.tutor_prompt import TUTOR_SYSTEM_INSTRUCTION, build_tutor_prompt
 from ai.providers.base_provider import AIProviderResponse, BaseAIProvider
 from ai.providers.gemini_provider import GeminiProvider
 from ai.providers.groq_provider import GroqProvider
+from ai.providers.vercel_gateway_provider import VercelGatewayProvider
 from ai.utils.response_parser import (
     parse_answer_analysis_response,
     parse_quiz_response,
@@ -56,6 +57,9 @@ class AIService:
                 "groq": GroqProvider(
                     api_key=self.settings.groq_api_key,
                     model_name=self.settings.groq_model,
+                    timeout_seconds=self.settings.ai_timeout_seconds,
+                ),                # Anahtarsız: Vercel'de OIDC ile Vercel AI Gateway (son sırada yedek).
+                "vercel": VercelGatewayProvider(
                     timeout_seconds=self.settings.ai_timeout_seconds,
                 ),
             }
@@ -102,8 +106,8 @@ class AIService:
                 status="error",
             )
             raise AIServiceError(
-                "Yapay zeka servisi yapılandırılmamış. Lütfen GEMINI_API_KEY veya GROQ_API_KEY "
-                "ortam değişkenini tanımlayın.",
+                "Yapay zeka servisi yapılandırılmamış. GEMINI_API_KEY veya GROQ_API_KEY tanımlayın "
+                "ya da uygulamayı Vercel'de çalıştırın (Vercel AI Gateway).",
                 status_code=503,
                 error_code="AI_KEY_MISSING",
             )
