@@ -38,6 +38,17 @@ def _candidate_models() -> list[str]:
     return models
 
 
+def _gateway_message(resp: httpx.Response) -> str:
+    """Short, token-free error message from the gateway response body."""
+    try:
+        data = resp.json()
+        err = data.get("error") if isinstance(data, dict) else None
+        msg = (err.get("message") if isinstance(err, dict) else err) or data.get("message") or ""
+    except Exception:
+        msg = resp.text or ""
+    return str(msg)[:240]
+
+
 def _token() -> str:
     return (
         os.getenv("AI_GATEWAY_API_KEY", "").strip()
@@ -153,7 +164,7 @@ class VercelGatewayProvider(BaseAIProvider):
                         break
                     if resp.status_code in _NEXT_MODEL_STATUSES:
                         last_error = AIServiceError(
-                            f"Model kullanılamadı ({resp.status_code}).",
+                            f"Model kullanılamadı ({resp.status_code}, {model}): {_gateway_message(resp)}",
                             status_code=502,
                             error_code="AI_PROVIDER_ERROR",
                         )
