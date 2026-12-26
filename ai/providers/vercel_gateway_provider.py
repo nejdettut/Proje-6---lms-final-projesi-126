@@ -12,6 +12,7 @@ virgülle ayrılmış liste verilebilir).
 
 from __future__ import annotations
 
+import logging
 import os
 import time
 
@@ -20,6 +21,8 @@ import httpx
 from ai.providers.base_provider import AIProviderResponse, BaseAIProvider
 from ai.request_context import current_oidc_token
 from backend.core.exceptions import AIServiceError
+
+logger = logging.getLogger(__name__)
 
 GATEWAY_URL = "https://ai-gateway.vercel.sh/v1/chat/completions"
 DEFAULT_MODELS = (
@@ -163,8 +166,9 @@ class VercelGatewayProvider(BaseAIProvider):
                             continue
                         break
                     if resp.status_code in _NEXT_MODEL_STATUSES:
+                        logger.warning("AI Gateway %s (%s): %s", resp.status_code, model, _gateway_message(resp))
                         last_error = AIServiceError(
-                            f"Model kullanılamadı ({resp.status_code}, {model}): {_gateway_message(resp)}",
+                            "Yapay zekâ servisi şu an kullanılamıyor. Lütfen biraz sonra tekrar deneyin.",
                             status_code=502,
                             error_code="AI_PROVIDER_ERROR",
                         )
